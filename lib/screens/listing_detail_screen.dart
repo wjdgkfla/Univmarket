@@ -574,16 +574,27 @@ class _PhotoGallery extends StatefulWidget {
 class _PhotoGalleryState extends State<_PhotoGallery> {
   int _page = 0;
 
+  Future<void> _openViewer(BuildContext context, int initialPage) async {
+    await showDialog<void>(
+      context: context,
+      barrierColor: Colors.black,
+      builder: (_) =>
+          _PhotoViewer(images: widget.listing.images, initialPage: initialPage),
+    );
+  }
+
   Widget _frame(String src) {
     Widget fallback() => const ColoredBox(
-      color: Color(0xFFEBEDF0),
-      child: Center(child: Icon(CupertinoIcons.photo, color: Colors.white)),
+      color: Colors.white,
+      child: Center(child: Icon(CupertinoIcons.photo, color: Colors.black26)),
     );
     if (src.startsWith('data:image/')) {
       try {
         return Image.memory(
           base64Decode(src.split(',').last),
           fit: BoxFit.cover,
+          color: Colors.white,
+          colorBlendMode: BlendMode.dstOver,
           errorBuilder: (_, _, _) => fallback(),
         );
       } catch (_) {
@@ -594,6 +605,8 @@ class _PhotoGalleryState extends State<_PhotoGallery> {
       return Image.network(
         src,
         fit: BoxFit.cover,
+        color: Colors.white,
+        colorBlendMode: BlendMode.dstOver,
         gaplessPlayback: true,
         errorBuilder: (_, _, _) => fallback(),
       );
@@ -601,6 +614,8 @@ class _PhotoGalleryState extends State<_PhotoGallery> {
     return Image.asset(
       src,
       fit: BoxFit.cover,
+      color: Colors.white,
+      colorBlendMode: BlendMode.dstOver,
       errorBuilder: (_, _, _) => fallback(),
     );
   }
@@ -616,8 +631,11 @@ class _PhotoGalleryState extends State<_PhotoGallery> {
           itemCount: images.length,
           onPageChanged: (i) => setState(() => _page = i),
           itemBuilder: (context, i) => ColoredBox(
-            color: const Color(0xFFEBEDF0),
-            child: _frame(images[i]),
+            color: Colors.white,
+            child: GestureDetector(
+              onTap: () => _openViewer(context, i),
+              child: _frame(images[i]),
+            ),
           ),
         ),
         if (listing.status == 'sold')
@@ -667,4 +685,93 @@ class _PhotoGalleryState extends State<_PhotoGallery> {
       ],
     );
   }
+}
+
+class _PhotoViewer extends StatefulWidget {
+  const _PhotoViewer({required this.images, required this.initialPage});
+  final List<String> images;
+  final int initialPage;
+
+  @override
+  State<_PhotoViewer> createState() => _PhotoViewerState();
+}
+
+class _PhotoViewerState extends State<_PhotoViewer> {
+  late final PageController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = PageController(initialPage: widget.initialPage);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Widget _image(String source) {
+    Widget fallback() => const ColoredBox(
+      color: Colors.white,
+      child: Center(child: Icon(CupertinoIcons.photo, color: Colors.black26)),
+    );
+    try {
+      if (source.startsWith('data:image/')) {
+        return Image.memory(
+          base64Decode(source.split(',').last),
+          fit: BoxFit.contain,
+          color: Colors.white,
+          colorBlendMode: BlendMode.dstOver,
+          errorBuilder: (_, _, _) => fallback(),
+        );
+      }
+      if (Uri.tryParse(source)?.scheme == 'https') {
+        return Image.network(
+          source,
+          fit: BoxFit.contain,
+          color: Colors.white,
+          colorBlendMode: BlendMode.dstOver,
+          errorBuilder: (_, _, _) => fallback(),
+        );
+      }
+      return Image.asset(
+        source,
+        fit: BoxFit.contain,
+        color: Colors.white,
+        colorBlendMode: BlendMode.dstOver,
+        errorBuilder: (_, _, _) => fallback(),
+      );
+    } catch (_) {
+      return fallback();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Dialog.fullscreen(
+    backgroundColor: Colors.black,
+    child: Stack(
+      children: [
+        PageView.builder(
+          controller: _controller,
+          itemCount: widget.images.length,
+          itemBuilder: (_, index) => InteractiveViewer(
+            minScale: 1,
+            maxScale: 4,
+            child: Center(child: _image(widget.images[index])),
+          ),
+        ),
+        SafeArea(
+          child: Align(
+            alignment: Alignment.topRight,
+            child: IconButton(
+              tooltip: 'Close photo',
+              onPressed: () => Navigator.pop(context),
+              icon: const Icon(CupertinoIcons.xmark, color: Colors.white),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }

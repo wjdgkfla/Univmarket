@@ -37,9 +37,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final text = draft.trim();
     if (text.isEmpty || _sending) return;
     setState(() => _sending = true);
+    // Clear the submitted draft immediately so a slow network response cannot
+    // make the same text look ready to send again. A new draft typed while the
+    // request is pending is kept intact.
+    if (draftController.text == draft) draftController.clear();
     try {
       await _repo.sendMessage(widget.id, text);
-      if (mounted && draftController.text == draft) draftController.clear();
     } catch (e) {
       if (mounted) showError(context, e);
     } finally {
