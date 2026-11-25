@@ -161,11 +161,12 @@ Widget priceText(
   int price, {
   double size = 16,
   FontWeight weight = FontWeight.w700,
+  String suffix = '',
 }) {
   final c = context.colors;
   final free = price == 0;
   return Text(
-    free ? 'Free' : '\$$price',
+    free ? 'Free' : '\$$price$suffix',
     maxLines: 1,
     overflow: TextOverflow.ellipsis,
     style: TextStyle(

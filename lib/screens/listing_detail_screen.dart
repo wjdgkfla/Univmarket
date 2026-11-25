@@ -247,7 +247,7 @@ class ListingDetailScreen extends StatelessWidget {
                       Text(
                         [
                           listing.tag,
-                          listing.condition.label,
+                          listing.leaseSummary ?? listing.condition.label,
                           if (listing.trades) 'Trades ok',
                           if (listing.createdAt != null)
                             'Posted ${timeAgo(listing.createdAt!)}',
@@ -269,6 +269,7 @@ class ListingDetailScreen extends StatelessWidget {
                     listing.price,
                     size: 26,
                     weight: FontWeight.w800,
+                    suffix: listing.isSublease ? '/mo' : '',
                   ),
                   const SizedBox(height: 14),
                   Container(
@@ -283,14 +284,18 @@ class ListingDetailScreen extends StatelessWidget {
                     child: Row(
                       children: [
                         Icon(
-                          CupertinoIcons.location_solid,
+                          listing.isSublease
+                              ? CupertinoIcons.house_fill
+                              : CupertinoIcons.location_solid,
                           size: 17,
                           color: c.accent,
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Pickup at ${listing.zone}',
+                            listing.isSublease
+                                ? 'Sublease at ${listing.zone}'
+                                : 'Pickup at ${listing.zone}',
                             style: TextStyle(
                               fontSize: 14.5,
                               fontWeight: FontWeight.w600,
@@ -301,6 +306,18 @@ class ListingDetailScreen extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (listing.isSublease) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Confirm the landlord allows this sublease, and see the '
+                      'place in person, before you pay anything.',
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.4,
+                        color: c.inkSoft,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   Text(
                     listing.description,

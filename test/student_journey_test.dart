@@ -30,6 +30,10 @@ class PendingPostRepository extends Repository {
     String? customPickup,
     List<String> imageSources = const [],
     String? editingId,
+    DateTime? leaseStart,
+    DateTime? leaseEnd,
+    int? bedrooms,
+    bool furnished = false,
   }) => complete.future;
 }
 

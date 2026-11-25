@@ -35,8 +35,44 @@ class Listing {
     images: (v['images'] as List?)?.cast<String>() ?? const [],
     status: v['status'],
     createdAt: DateTime.tryParse(v['createdAt'] as String? ?? ''),
+    leaseStart: DateTime.tryParse(v['leaseStart'] as String? ?? ''),
+    leaseEnd: DateTime.tryParse(v['leaseEnd'] as String? ?? ''),
+    bedrooms: v['bedrooms'] as int?,
+    furnished: v['furnished'] as bool? ?? false,
   );
   final String universityId;
+
+  /// Sublease facts; price is then the monthly rent and zone the apartment.
+  final DateTime? leaseStart, leaseEnd;
+  final int? bedrooms;
+  final bool furnished;
+  bool get isSublease => tag == 'Sublease';
+
+  /// "Jan 12 – May 10 · 2 bd · Furnished" for subleases, else null.
+  String? get leaseSummary {
+    final start = leaseStart, end = leaseEnd;
+    if (!isSublease || start == null || end == null) return null;
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    String day(DateTime d) => '${months[d.month - 1]} ${d.day}';
+    return [
+      '${day(start)} – ${day(end)}',
+      if (bedrooms != null) bedrooms == 0 ? 'Studio' : '$bedrooms bd',
+      if (furnished) 'Furnished',
+    ].join(' · ');
+  }
 
   /// All photos, cover first.
   final List<String> images;
@@ -54,6 +90,10 @@ class Listing {
     this.images = const [],
     this.status = 'available',
     this.createdAt,
+    this.leaseStart,
+    this.leaseEnd,
+    this.bedrooms,
+    this.furnished = false,
     required this.icon,
     required this.title,
     required this.price,
@@ -97,6 +137,10 @@ extension ListingJson on Listing {
     'images': images,
     'status': status,
     'createdAt': createdAt?.toIso8601String(),
+    'leaseStart': leaseStart?.toIso8601String(),
+    'leaseEnd': leaseEnd?.toIso8601String(),
+    'bedrooms': bedrooms,
+    'furnished': furnished,
   };
   Listing copyWith({String? status}) =>
       Listing.fromJson({...toJson(), 'status': status ?? this.status});

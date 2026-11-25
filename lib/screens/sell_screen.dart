@@ -33,6 +33,11 @@ class _SellScreenState extends State<SellScreen> {
   final photos = <String>[];
   Condition condition = Condition.good;
   bool saving = false;
+  // Sublease-only fields.
+  DateTime? leaseStart, leaseEnd;
+  int bedrooms = 1;
+  bool furnished = false;
+  bool get sublease => category == 'Sublease';
   @override
   void initState() {
     super.initState();
@@ -47,7 +52,14 @@ class _SellScreenState extends State<SellScreen> {
       description.text = listing.description;
       category = listing.tag;
       condition = listing.condition;
-      if (repo.pickupZones.contains(listing.zone)) {
+      leaseStart = listing.leaseStart;
+      leaseEnd = listing.leaseEnd;
+      bedrooms = listing.bedrooms ?? 1;
+      furnished = listing.furnished;
+      if (listing.isSublease) {
+        zone = _customPickupOption;
+        customPickup.text = listing.zone;
+      } else if (repo.pickupZones.contains(listing.zone)) {
         zone = listing.zone;
       } else if (listing.zone.isNotEmpty) {
         // A removed zone, or a custom spot: keep it editable as free text.
@@ -135,10 +147,16 @@ class _SellScreenState extends State<SellScreen> {
         category: category,
         description: description.text,
         acceptsTrades: false,
-        pickupZoneName: zone == _customPickupOption ? null : zone,
-        customPickup: zone == _customPickupOption ? customPickup.text : null,
+        pickupZoneName: sublease || zone == _customPickupOption ? null : zone,
+        customPickup: sublease || zone == _customPickupOption
+            ? customPickup.text
+            : null,
         imageSources: photos,
         editingId: widget.editingId,
+        leaseStart: leaseStart,
+        leaseEnd: leaseEnd,
+        bedrooms: bedrooms,
+        furnished: furnished,
       );
       if (!mounted) return;
       if (widget.editingId == null) {
@@ -153,6 +171,9 @@ class _SellScreenState extends State<SellScreen> {
           photos.clear();
           category = 'Electronics';
           condition = Condition.good;
+          leaseStart = leaseEnd = null;
+          bedrooms = 1;
+          furnished = false;
           zone = context.read<Repository>().pickupZones.firstOrNull;
         });
       }
@@ -207,6 +228,41 @@ class _SellScreenState extends State<SellScreen> {
           fontSize: 15,
           fontWeight: FontWeight.w700,
           color: c.ink,
+        ),
+      ),
+    );
+
+    String dateText(DateTime? d) =>
+        d == null ? 'Choose a date' : '${d.month}/${d.day}/${d.year}';
+    Widget dateField(
+      String text,
+      DateTime? value,
+      ValueChanged<DateTime> onPick,
+    ) => InkWell(
+      borderRadius: BorderRadius.circular(AppRadius.control),
+      onTap: saving
+          ? null
+          : () async {
+              final now = DateTime.now();
+              final picked = await showDatePicker(
+                context: context,
+                initialDate: value ?? now,
+                firstDate: DateTime(now.year - 1),
+                lastDate: DateTime(now.year + 3),
+              );
+              if (picked != null) setState(() => onPick(picked));
+            },
+      child: InputDecorator(
+        decoration: InputDecoration(
+          labelText: text,
+          suffixIcon: Icon(CupertinoIcons.calendar, size: 18, color: c.inkSoft),
+        ),
+        child: Text(
+          dateText(value),
+          style: TextStyle(
+            fontSize: 15,
+            color: value == null ? c.inkFaint : c.ink,
+          ),
         ),
       ),
     );
@@ -435,9 +491,11 @@ class _SellScreenState extends State<SellScreen> {
                     controller: title,
                     maxLength: 100,
                     textCapitalization: TextCapitalization.sentences,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'Title',
-                      hintText: 'What are you selling?',
+                      hintText: sublease
+                          ? 'e.g. Spring semester room, 2 bed apartment'
+                          : 'What are you selling?',
                     ),
                     validator: (v) => (v?.trim().length ?? 0) < 3
                         ? 'Use at least 3 characters.'
@@ -448,10 +506,14 @@ class _SellScreenState extends State<SellScreen> {
                     enabled: !saving,
                     controller: price,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Price in USD',
+                    decoration: InputDecoration(
+                      labelText: sublease
+                          ? 'Rent per month in USD'
+                          : 'Price in USD',
                       prefixText: '\$ ',
-                      helperText: 'Whole dollars. Enter 0 to give it away.',
+                      helperText: sublease
+                          ? 'Whole dollars per month.'
+                          : 'Whole dollars. Enter 0 to give it away.',
                     ),
                     validator: (v) {
                       final amount = int.tryParse(v?.trim() ?? '');
@@ -470,23 +532,80 @@ class _SellScreenState extends State<SellScreen> {
                     items: categories
                         .map((v) => DropdownMenuItem(value: v, child: Text(v)))
                         .toList(),
-                    onChanged: saving ? null : (v) => category = v!,
+                    onChanged: saving
+                        ? null
+                        : (v) => setState(() => category = v!),
                   ),
                   const SizedBox(height: 16),
-                  DropdownButtonFormField<Condition>(
-                    initialValue: condition,
-                    isExpanded: true,
-                    icon: const Icon(CupertinoIcons.chevron_down, size: 16),
-                    borderRadius: BorderRadius.circular(AppRadius.control),
-                    decoration: const InputDecoration(labelText: 'Condition'),
-                    items: Condition.values
-                        .map(
-                          (v) =>
-                              DropdownMenuItem(value: v, child: Text(v.label)),
-                        )
-                        .toList(),
-                    onChanged: saving ? null : (v) => condition = v!,
-                  ),
+                  if (!sublease)
+                    DropdownButtonFormField<Condition>(
+                      initialValue: condition,
+                      isExpanded: true,
+                      icon: const Icon(CupertinoIcons.chevron_down, size: 16),
+                      borderRadius: BorderRadius.circular(AppRadius.control),
+                      decoration: const InputDecoration(labelText: 'Condition'),
+                      items: Condition.values
+                          .map(
+                            (v) => DropdownMenuItem(
+                              value: v,
+                              child: Text(v.label),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: saving ? null : (v) => condition = v!,
+                    )
+                  else ...[
+                    Row(
+                      children: [
+                        Expanded(
+                          child: dateField(
+                            'Move in',
+                            leaseStart,
+                            (d) => leaseStart = d,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: dateField(
+                            'Move out',
+                            leaseEnd,
+                            (d) => leaseEnd = d,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    DropdownButtonFormField<int>(
+                      key: const Key('sell-bedrooms'),
+                      initialValue: bedrooms,
+                      isExpanded: true,
+                      icon: const Icon(CupertinoIcons.chevron_down, size: 16),
+                      borderRadius: BorderRadius.circular(AppRadius.control),
+                      decoration: const InputDecoration(labelText: 'Bedrooms'),
+                      items: [
+                        for (var n = 0; n <= 6; n++)
+                          DropdownMenuItem(
+                            value: n,
+                            child: Text(
+                              n == 0
+                                  ? 'Studio'
+                                  : n == 1
+                                  ? '1 bedroom'
+                                  : '$n bedrooms',
+                            ),
+                          ),
+                      ],
+                      onChanged: saving ? null : (v) => bedrooms = v!,
+                    ),
+                    SwitchListTile.adaptive(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Furnished'),
+                      value: furnished,
+                      onChanged: saving
+                          ? null
+                          : (v) => setState(() => furnished = v),
+                    ),
+                  ],
                   label('Description'),
                   TextFormField(
                     enabled: !saving,
@@ -495,67 +614,88 @@ class _SellScreenState extends State<SellScreen> {
                     maxLines: 6,
                     maxLength: 2000,
                     textCapitalization: TextCapitalization.sentences,
-                    decoration: const InputDecoration(
-                      hintText:
-                          'Condition, what is included, and anything a buyer should know.',
+                    decoration: InputDecoration(
+                      hintText: sublease
+                          ? 'Utilities, roommates, parking, what is included, and anything a renter should know.'
+                          : 'Condition, what is included, and anything a buyer should know.',
                       alignLabelWithHint: true,
                     ),
                     validator: (v) => (v?.trim().length ?? 0) < 10
                         ? 'Add at least 10 characters.'
                         : null,
                   ),
-                  label('Pickup'),
-                  DropdownButtonFormField<String>(
-                    initialValue: zone,
-                    isExpanded: true,
-                    icon: const Icon(CupertinoIcons.chevron_down, size: 16),
-                    borderRadius: BorderRadius.circular(AppRadius.control),
-                    decoration: InputDecoration(
-                      labelText: 'Pickup location',
-                      prefixIcon: Icon(
-                        CupertinoIcons.location,
-                        size: 18,
-                        color: c.inkSoft,
+                  if (sublease) ...[
+                    label('Apartment'),
+                    TextFormField(
+                      key: const Key('sell-apartment'),
+                      enabled: !saving,
+                      controller: customPickup,
+                      textCapitalization: TextCapitalization.words,
+                      maxLength: 80,
+                      decoration: const InputDecoration(
+                        labelText: 'Apartment or complex name',
+                        prefixIcon: Icon(CupertinoIcons.house, size: 18),
                       ),
+                      validator: (v) => (v?.trim().length ?? 0) < 3
+                          ? 'Use at least 3 characters.'
+                          : null,
                     ),
-                    items: [
-                      for (final v in repo.pickupZones)
-                        DropdownMenuItem(value: v, child: Text(v)),
-                      const DropdownMenuItem(
-                        value: _customPickupOption,
-                        child: Text('Other — type a building name'),
+                  ] else ...[
+                    label('Pickup'),
+                    DropdownButtonFormField<String>(
+                      initialValue: zone,
+                      isExpanded: true,
+                      icon: const Icon(CupertinoIcons.chevron_down, size: 16),
+                      borderRadius: BorderRadius.circular(AppRadius.control),
+                      decoration: InputDecoration(
+                        labelText: 'Pickup location',
+                        prefixIcon: Icon(
+                          CupertinoIcons.location,
+                          size: 18,
+                          color: c.inkSoft,
+                        ),
                       ),
-                    ],
-                    validator: (v) =>
-                        v == null ? 'Choose a pickup location.' : null,
-                    onChanged: saving ? null : (v) => setState(() => zone = v),
-                  ),
-                  AnimatedSize(
-                    duration: AppMotion.of(context, AppMotion.base),
-                    curve: AppMotion.curve,
-                    alignment: Alignment.topCenter,
-                    child: zone != _customPickupOption
-                        ? const SizedBox(width: double.infinity)
-                        : Padding(
-                            padding: const EdgeInsets.only(top: 8),
-                            child: TextFormField(
-                              key: const Key('sell-custom-pickup'),
-                              enabled: !saving,
-                              controller: customPickup,
-                              textCapitalization: TextCapitalization.words,
-                              maxLength: 80,
-                              decoration: const InputDecoration(
-                                labelText: 'Building or spot name',
-                                hintText: 'e.g. Fenwick Library lobby',
+                      items: [
+                        for (final v in repo.pickupZones)
+                          DropdownMenuItem(value: v, child: Text(v)),
+                        const DropdownMenuItem(
+                          value: _customPickupOption,
+                          child: Text('Other — type a building name'),
+                        ),
+                      ],
+                      validator: (v) =>
+                          v == null ? 'Choose a pickup location.' : null,
+                      onChanged: saving
+                          ? null
+                          : (v) => setState(() => zone = v),
+                    ),
+                    AnimatedSize(
+                      duration: AppMotion.of(context, AppMotion.base),
+                      curve: AppMotion.curve,
+                      alignment: Alignment.topCenter,
+                      child: zone != _customPickupOption
+                          ? const SizedBox(width: double.infinity)
+                          : Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: TextFormField(
+                                key: const Key('sell-custom-pickup'),
+                                enabled: !saving,
+                                controller: customPickup,
+                                textCapitalization: TextCapitalization.words,
+                                maxLength: 80,
+                                decoration: const InputDecoration(
+                                  labelText: 'Building or spot name',
+                                  hintText: 'e.g. Fenwick Library lobby',
+                                ),
+                                validator: (v) =>
+                                    zone == _customPickupOption &&
+                                        (v?.trim().length ?? 0) < 3
+                                    ? 'Use at least 3 characters.'
+                                    : null,
                               ),
-                              validator: (v) =>
-                                  zone == _customPickupOption &&
-                                      (v?.trim().length ?? 0) < 3
-                                  ? 'Use at least 3 characters.'
-                                  : null,
                             ),
-                          ),
-                  ),
+                    ),
+                  ],
                   const SizedBox(height: 28),
                   FilledButton(
                     onPressed: saving ? null : save,

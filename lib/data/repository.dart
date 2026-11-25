@@ -12,6 +12,10 @@ Condition _conditionFromDb(String v) => switch (v) {
   _ => Condition.good,
 };
 
+/// "2026-01-12", the form a Postgres date column takes.
+String _dateOnly(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
 String _conditionToDb(Condition c) => switch (c) {
   Condition.likeNew => 'like_new',
   Condition.fair => 'fair',
@@ -54,6 +58,7 @@ const categoryIcons = {
   'Dorm': 'lamp',
   'Apparel': 'shirt',
   'Bags': 'bag',
+  'Sublease': 'home',
   'Other': 'board',
 };
 const categories = [
@@ -64,6 +69,7 @@ const categories = [
   'Dorm',
   'Apparel',
   'Bags',
+  'Sublease',
   'Other',
 ];
 
@@ -508,6 +514,10 @@ class Repository extends ChangeNotifier {
       status: r['status'] as String? ?? 'available',
       images: images,
       createdAt: DateTime.tryParse(r['created_at'] as String? ?? ''),
+      leaseStart: DateTime.tryParse(r['lease_start'] as String? ?? ''),
+      leaseEnd: DateTime.tryParse(r['lease_end'] as String? ?? ''),
+      bedrooms: r['bedrooms'] as int?,
+      furnished: r['furnished'] as bool? ?? false,
     );
   }
 
@@ -987,6 +997,10 @@ class Repository extends ChangeNotifier {
     String? customPickup,
     List<String> imageSources = const [],
     String? editingId,
+    DateTime? leaseStart,
+    DateTime? leaseEnd,
+    int? bedrooms,
+    bool furnished = false,
   }) async {
     _requireConfirmedAccount();
     final cleanTitle = title.trim();
@@ -1005,6 +1019,18 @@ class Repository extends ChangeNotifier {
     }
     if (imageSources.length > 6) {
       throw ArgumentError('Use up to 6 photos.');
+    }
+    final sublease = category == 'Sublease';
+    if (sublease) {
+      if (leaseStart == null || leaseEnd == null) {
+        throw ArgumentError('Choose the move-in and move-out dates.');
+      }
+      if (!leaseEnd.isAfter(leaseStart)) {
+        throw ArgumentError('Move-out must be after move-in.');
+      }
+      if (bedrooms == null || bedrooms < 0 || bedrooms > 6) {
+        throw ArgumentError('Choose from studio to 6 bedrooms.');
+      }
     }
     String? zoneId;
     String? cleanCustomPickup;
@@ -1083,6 +1109,12 @@ class Repository extends ChangeNotifier {
       'category': category,
       'condition': _conditionToDb(condition),
       'accepts_trades': acceptsTrades,
+      // Sent for every save so editing a sublease into another category
+      // clears them (the database only allows lease facts on subleases).
+      'lease_start': sublease ? _dateOnly(leaseStart!) : null,
+      'lease_end': sublease ? _dateOnly(leaseEnd!) : null,
+      'bedrooms': sublease ? bedrooms : null,
+      'furnished': sublease && furnished,
     };
     final Map<String, dynamic> row;
     if (editingId == null) {

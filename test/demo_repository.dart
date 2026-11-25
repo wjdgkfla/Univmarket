@@ -431,7 +431,22 @@ class DemoRepository extends Repository {
     String? customPickup,
     List<String> imageSources = const [],
     String? editingId,
+    DateTime? leaseStart,
+    DateTime? leaseEnd,
+    int? bedrooms,
+    bool furnished = false,
   }) async {
+    if (category == 'Sublease') {
+      if (leaseStart == null || leaseEnd == null) {
+        throw ArgumentError('Choose the move-in and move-out dates.');
+      }
+      if (!leaseEnd.isAfter(leaseStart)) {
+        throw ArgumentError('Move-out must be after move-in.');
+      }
+      if (bedrooms == null) {
+        throw ArgumentError('Choose from studio to 6 bedrooms.');
+      }
+    }
     if (title.trim().length < 3 || title.trim().length > 100) {
       throw ArgumentError('Title must be 3–100 characters.');
     }
@@ -474,6 +489,10 @@ class DemoRepository extends Repository {
       images: imageSources,
       status: existing?.status ?? 'available',
       createdAt: existing?.createdAt ?? DateTime.now(),
+      leaseStart: category == 'Sublease' ? leaseStart : null,
+      leaseEnd: category == 'Sublease' ? leaseEnd : null,
+      bedrooms: category == 'Sublease' ? bedrooms : null,
+      furnished: category == 'Sublease' && furnished,
     );
     if (editingId != null) {
       _items[_items.indexWhere((l) => l.id == editingId)] = listing;

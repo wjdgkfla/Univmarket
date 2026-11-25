@@ -45,7 +45,7 @@ class ListingRow extends StatelessWidget {
                   Text(
                     [
                       listing.zone,
-                      listing.condition.label,
+                      listing.leaseSummary ?? listing.condition.label,
                       if (listing.trades) 'Trades ok',
                       if (listing.createdAt != null)
                         timeAgo(listing.createdAt!),
@@ -67,7 +67,11 @@ class ListingRow extends StatelessWidget {
                               ? PillTone.neutral
                               : PillTone.good,
                         ),
-                      priceText(context, listing.price),
+                      priceText(
+                        context,
+                        listing.price,
+                        suffix: listing.isSublease ? '/mo' : '',
+                      ),
                     ],
                   ),
                 ],

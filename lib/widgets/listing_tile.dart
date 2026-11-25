@@ -63,7 +63,12 @@ class _ListingTileState extends State<ListingTile> {
                 ),
               ),
               const SizedBox(height: 8),
-              priceText(context, listing.price, size: 17),
+              priceText(
+                context,
+                listing.price,
+                size: 17,
+                suffix: listing.isSublease ? '/mo' : '',
+              ),
               const SizedBox(height: 2),
               Text(
                 listing.title,
@@ -71,6 +76,15 @@ class _ListingTileState extends State<ListingTile> {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 14, height: 1.3, color: c.ink),
               ),
+              if (listing.leaseSummary != null) ...[
+                const SizedBox(height: 2),
+                Text(
+                  listing.leaseSummary!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12.5, color: c.inkSoft),
+                ),
+              ],
               const SizedBox(height: 4),
               Row(
                 children: [
