@@ -879,7 +879,25 @@ class Repository extends ChangeNotifier {
         .select()
         .eq('id', conversationId)
         .single();
-    final conv = await _hydrateConversation(row);
+    final msgRows = await _db
+        .from('messages')
+        .select()
+        .eq('conversation_id', conversationId)
+        .order('created_at');
+    final offerIds = {
+      for (final m in msgRows)
+        if (m['offer_id'] != null) m['offer_id'] as String,
+    };
+    final offerById = <String, Map<String, dynamic>>{};
+    if (offerIds.isNotEmpty) {
+      final offerRows =
+          await _db.from('offers').select().inFilter('id', offerIds.toList());
+      for (final o in offerRows) {
+        offerById[o['id'] as String] = o;
+      }
+    }
+    final conv =
+        _hydrateConversation(row, {conversationId: msgRows}, offerById);
     if (_disposed) return;
     if (revision != _conversationRevision) {
       if (attempt >= 2) {

@@ -152,7 +152,7 @@ void main() {
       // Saved (and chatted-about) items stay loaded after they are reserved.
       expect(
         feedRequest.url.queryParameters['or'],
-        '(status.eq.available,seller_id.eq.student,id.in.(saved-reserved))',
+        '(status.eq.available,seller_id.eq.student,id.in.("saved-reserved"))',
       );
       expect(repo.listListings().single.universityId, 'school-b');
       expect(

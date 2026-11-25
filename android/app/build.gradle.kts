@@ -47,6 +47,8 @@ android {
             // Release credentials come from ignored android/key.properties.
             // Missing credentials fail signing; never fall back to a debug key.
             signingConfig = signingConfigs.getByName("release")
+            isMinifyEnabled = true
+            isShrinkResources = true
         }
     }
 }
