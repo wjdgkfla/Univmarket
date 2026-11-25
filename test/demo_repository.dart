@@ -168,7 +168,7 @@ class DemoRepository extends Repository {
             description: description,
             sellerId: '$school-alex',
             universityId: school,
-            images: const ['assets/images/books.jpg'],
+            images: ['assets/images/$photo'],
           ),
         );
       }

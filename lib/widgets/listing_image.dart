@@ -86,16 +86,9 @@ class ListingImage extends StatelessWidget {
           ),
           if (showStatus && sold)
             ColoredBox(
-              color: const Color(0x73111214),
-              child: Center(
-                child: Text(
-                  'Sold',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w700,
-                    fontSize: radius > 4 ? 15 : 13,
-                  ),
-                ),
+              color: const Color(0x66111214),
+              child: const Center(
+                child: Pill(label: 'sold', tone: PillTone.overlay),
               ),
             ),
           if (showStatus && listing.status == 'reserved')
@@ -142,13 +135,7 @@ class _SaveButton extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.94),
                   shape: BoxShape.circle,
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x1F000000),
-                      blurRadius: 6,
-                      offset: Offset(0, 1),
-                    ),
-                  ],
+                  boxShadow: floatShadow,
                 ),
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 180),

@@ -189,6 +189,15 @@ class _ConversationRow extends StatelessWidget {
                         ),
                     ],
                   ),
+                  if (listing != null) ...[
+                    const SizedBox(height: 1),
+                    Text(
+                      listing.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12.5, color: c.inkSoft),
+                    ),
+                  ],
                   const SizedBox(height: 2),
                   Text(
                     _lastMessage(conv),

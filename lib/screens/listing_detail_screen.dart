@@ -227,45 +227,6 @@ class ListingDetailScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(gutter, 14, gutter, 14),
-                  child: Row(
-                    children: [
-                      Avatar(initials: seller?.initials ?? '?', size: 44),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              seller?.name ?? 'Seller',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                                color: c.ink,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              repo.isDemo
-                                  ? 'Demo profile · identity not verified'
-                                  : 'Verified student · ${repo.me.school}',
-                              style: TextStyle(fontSize: 13, color: c.inkSoft),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (!repo.isDemo)
-                        Icon(
-                          CupertinoIcons.checkmark_seal_fill,
-                          size: 20,
-                          color: c.accent,
-                          semanticLabel: 'Verified student',
-                        ),
-                    ],
-                  ),
-                ),
-                const Divider(indent: gutter, endIndent: gutter),
                 section([
                   Text(
                     listing.title,
@@ -309,34 +270,82 @@ class ListingDetailScreen extends StatelessWidget {
                     size: 26,
                     weight: FontWeight.w800,
                   ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Icon(
-                        CupertinoIcons.location_solid,
-                        size: 15,
-                        color: c.accent,
-                      ),
-                      const SizedBox(width: 5),
-                      Expanded(
-                        child: Text(
-                          'Pickup at ${listing.zone}',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                            color: c.ink,
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 11,
+                    ),
+                    decoration: BoxDecoration(
+                      color: c.surface2,
+                      borderRadius: BorderRadius.circular(AppRadius.control),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          CupertinoIcons.location_solid,
+                          size: 17,
+                          color: c.accent,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Pickup at ${listing.zone}',
+                            style: TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w600,
+                              color: c.ink,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
                   Text(
                     listing.description,
                     style: TextStyle(fontSize: 16, height: 1.55, color: c.ink),
                   ),
                 ]),
-                const SizedBox(height: 8),
+                const Divider(indent: gutter, endIndent: gutter),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(gutter, 14, gutter, 20),
+                  child: Row(
+                    children: [
+                      Avatar(initials: seller?.initials ?? '?', size: 44),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              seller?.name ?? 'Seller',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: c.ink,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              repo.isDemo
+                                  ? 'Demo profile · identity not verified'
+                                  : 'Verified student · ${repo.me.school}',
+                              style: TextStyle(fontSize: 13, color: c.inkSoft),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (!repo.isDemo)
+                        Icon(
+                          CupertinoIcons.checkmark_seal_fill,
+                          size: 20,
+                          color: c.accent,
+                          semanticLabel: 'Verified student',
+                        ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),

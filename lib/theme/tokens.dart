@@ -131,6 +131,13 @@ class AppRadius {
   static const pill = 999.0;
 }
 
+/// Depth for the small white controls that float over photos: a tight contact
+/// shadow plus a soft ambient one.
+const floatShadow = [
+  BoxShadow(color: Color(0x14000000), blurRadius: 2, offset: Offset(0, 1)),
+  BoxShadow(color: Color(0x1F000000), blurRadius: 10, offset: Offset(0, 3)),
+];
+
 /// Motion tokens: one rhythm for entrances, fades and tab switches.
 class AppMotion {
   static const fast = Duration(milliseconds: 160);
