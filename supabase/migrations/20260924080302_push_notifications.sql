@@ -1,12 +1,3 @@
--- Push notifications (FCM), following
--- https://supabase.com/docs/guides/functions/examples/push-notifications
---
--- Every chat event is a messages row with a recipient: texts, offers, and the
--- system notes for accepted/declined/withdrawn offers and finished
--- reservations. A messages trigger turns each into a notifications row; a
--- notifications trigger queues the push Edge Function through pg_net, which
--- sends only after the transaction commits.
-
 select vault.create_secret(
   gen_random_uuid()::text || gen_random_uuid()::text,
   'push_token',
@@ -49,7 +40,6 @@ begin
   );
   return null;
 exception when others then
-  -- A notification must never block the message itself.
   raise warning 'notify_on_message failed: %', sqlerrm;
   return null;
 end $$;
@@ -59,8 +49,6 @@ create trigger messages_notify_recipient
 after insert on public.messages
 for each row execute function app_private.notify_on_message();
 
--- Needs 'project_url' in Vault (see configure_photo_cleanup.sql); without it
--- nothing is queued, so local and CI rebuilds never call production.
 create function app_private.queue_push() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -83,8 +71,6 @@ create trigger notifications_queue_push
 after insert on public.notifications
 for each row execute function app_private.queue_push();
 
--- What the push function needs for one notification: its text, the
--- recipient's devices, and their unread count for the app badge.
 create function app_private.push_details(p_token text, p_notification_id text)
 returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
@@ -120,8 +106,6 @@ grant execute on function app_private.push_details(text, text) to service_role;
 revoke all on function public.push_details(text, text) from public, anon, authenticated;
 grant execute on function public.push_details(text, text) to service_role;
 
--- A device token belongs to whoever signed in on it last, so a shared phone
--- never receives the previous student's messages.
 create function public.register_push_token(p_token text, p_platform text)
 returns void
 language plpgsql security definer set search_path = '' as $$
@@ -149,7 +133,6 @@ revoke all on function public.unregister_push_token(text) from public, anon;
 grant execute on function public.register_push_token(text, text) to authenticated;
 grant execute on function public.unregister_push_token(text) to authenticated;
 
--- Opening a chat reads its notifications, so the app badge counts down.
 create or replace function app_private.read_chat_notifications() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin

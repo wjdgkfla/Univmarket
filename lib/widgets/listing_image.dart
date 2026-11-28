@@ -76,7 +76,10 @@ class ListingImage extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          ColoredBox(color: c.surface2, child: photo),
+          // Keep transparent PNG/WebP pixels neutral instead of exposing a
+          // platform/compositor tint behind the product photo.
+          const ColoredBox(color: Colors.white, child: SizedBox.expand()),
+          photo,
           // Hairline keeps white product shots from bleeding into the page.
           DecoratedBox(
             decoration: BoxDecoration(

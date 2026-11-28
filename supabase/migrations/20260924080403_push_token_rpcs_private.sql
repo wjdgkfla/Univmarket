@@ -1,5 +1,3 @@
--- Match the project's pattern: definer logic in app_private, a thin
--- invoker wrapper in public for the REST API.
 drop function public.register_push_token(text, text);
 drop function public.unregister_push_token(text);
 

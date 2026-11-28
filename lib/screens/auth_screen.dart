@@ -43,6 +43,14 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _register = false;
   bool _busy = false;
   String? _message;
+  // Set once sign-up succeeds; switches the screen to code entry. A
+  // clickable confirmation link would let a mail security scanner (e.g.
+  // Microsoft Safe Links, common on campus email) silently burn it before
+  // the student ever sees it, so confirmation is a code they type in.
+  String? _pendingEmail;
+  final _code = TextEditingController();
+  int _resendCooldownSeconds = 0;
+  Timer? _resendCooldownTimer;
   late bool _welcome = widget.showWelcome;
 
   Widget _codePage(BuildContext context) {
@@ -330,15 +338,6 @@ class _AuthScreenState extends State<AuthScreen> {
       if (mounted) setState(() => _busy = false);
     }
   }
-
-  /// Set once sign-up succeeds; switches the screen to code entry. A
-  /// clickable confirmation link would let a mail security scanner (e.g.
-  /// Microsoft Safe Links, common on campus email) silently burn it before
-  /// the student ever sees it, so confirmation is a code they type in.
-  String? _pendingEmail;
-  final _code = TextEditingController();
-  Timer? _resendCooldownTimer;
-  int _resendCooldownSeconds = 0;
 
   Future<void> _confirmCode() async {
     final code = _code.text.trim();

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1083520991146",
+    "project_id": "univmarket-d6f44",
+    "storage_bucket": "univmarket-d6f44.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1083520991146:android:ec37552c3dac95879ff5d3",
+        "android_client_info": {
+          "package_name": "com.univmarket.univmarket_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDlSzeAQmYF9OrLV4gEhgxH4A9CVXAbDko"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -30,7 +30,11 @@ class _SellScreenState extends State<SellScreen> {
       customPickup = TextEditingController();
   String category = 'Electronics';
   String? zone;
-  final photos = <String>[];
+  // display: what to render as a thumbnail. source: what to send on save —
+  // a data: URI for a newly picked photo, otherwise the storage path (not
+  // the signed display URL, which the server would reject and which
+  // expires anyway).
+  final photos = <({String display, String source})>[];
   Condition condition = Condition.good;
   bool saving = false;
   // Sublease-only fields.
@@ -66,7 +70,15 @@ class _SellScreenState extends State<SellScreen> {
         zone = _customPickupOption;
         customPickup.text = listing.zone;
       }
-      photos.addAll(listing.images);
+      final display = listing.images.isNotEmpty
+          ? listing.images
+          : [?listing.imageSource];
+      final sources = listing.imagePaths.length == display.length
+          ? listing.imagePaths
+          : display;
+      for (var i = 0; i < display.length; i++) {
+        photos.add((display: display[i], source: sources[i]));
+      }
     }
   }
 
@@ -103,7 +115,8 @@ class _SellScreenState extends State<SellScreen> {
               ),
             ];
       if (files.isEmpty || (files.length == 1 && files.first == null)) return;
-      final newPhotos = <String>[];
+      final newPhotos = <({String display, String source})>[];
+      final existingSources = {for (final p in photos) p.source};
       var duplicates = 0;
       for (final f in files) {
         if (f == null) continue;
@@ -111,11 +124,12 @@ class _SellScreenState extends State<SellScreen> {
         final uri = ListingPhoto.fromBytes(bytes).dataUri;
         // Each photo keys its reorderable tile, so the same image twice
         // would break the list.
-        if (photos.contains(uri) || newPhotos.contains(uri)) {
+        if (existingSources.contains(uri) ||
+            newPhotos.any((p) => p.source == uri)) {
           duplicates++;
           continue;
         }
-        newPhotos.add(uri);
+        newPhotos.add((display: uri, source: uri));
         if (photos.length + newPhotos.length >= _maxPhotos) break;
       }
       if (!mounted) return;
@@ -151,7 +165,7 @@ class _SellScreenState extends State<SellScreen> {
         customPickup: sublease || zone == _customPickupOption
             ? customPickup.text
             : null,
-        imageSources: photos,
+        imageSources: [for (final p in photos) p.source],
         editingId: widget.editingId,
         leaseStart: leaseStart,
         leaseEnd: leaseEnd,
@@ -409,9 +423,11 @@ class _SellScreenState extends State<SellScreen> {
                             ),
                           );
                         }
-                        final src = photos[index];
+                        final photo = photos[index];
                         return Padding(
-                          key: ValueKey(src),
+                          // Two identical picks share a source; key by
+                          // position so duplicates don't collide.
+                          key: ValueKey('photo-$index-${photo.source}'),
                           padding: const EdgeInsets.only(right: 10),
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(
@@ -425,7 +441,7 @@ class _SellScreenState extends State<SellScreen> {
                                 children: [
                                   ColoredBox(
                                     color: c.surface2,
-                                    child: photoPreview(src),
+                                    child: photoPreview(photo.display),
                                   ),
                                   if (index == 0)
                                     Positioned(
@@ -459,7 +475,7 @@ class _SellScreenState extends State<SellScreen> {
                                         onTap: saving
                                             ? null
                                             : () => setState(
-                                                () => photos.remove(src),
+                                                () => photos.removeAt(index),
                                               ),
                                         child: Container(
                                           width: 22,
